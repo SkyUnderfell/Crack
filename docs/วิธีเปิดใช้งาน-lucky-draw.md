@@ -73,7 +73,7 @@ Render กำหนด `PORT` ให้อัตโนมัติ ไม่ต�
 |---|---|
 | `VITE_SUPABASE_URL` | URL โปรเจกต์ Supabase |
 | `VITE_SUPABASE_ANON_KEY` | public anon/publishable key เท่านั้น |
-| `VITE_BACKEND_API_URL` | URL backend ลงท้ายด้วย `/api` เช่น `https://ชื่อบริการ.onrender.com/api` |
+| `VITE_BACKEND_API_URL` | `/api` (Vercel จะส่ง `/api/*` ต่อไปยัง Render ตาม `vercel.json`) |
 | `VITE_LIFF_ID` | LIFF ID จาก LINE Developers |
 | `VITE_PRIZE_NAME_COLUMN` | `prize_name` |
 | `VITE_PRIZE_CATEGORY_COLUMN` | `prize_name` |
@@ -85,6 +85,8 @@ Render กำหนด `PORT` ให้อัตโนมัติ ไม่ต�
 7. กลับไป Render แก้ `FRONTEND_ORIGINS` ให้ตรงกับ URL Vercel แบบเป๊ะ ๆ แล้วสั่ง Deploy ใหม่
 
 `VITE_*` เป็นค่าที่อยู่ในหน้าเว็บซึ่งทุกคนมองเห็นได้ ห้ามใส่ Supabase secret key, LINE channel secret หรือรหัสประกาศในตัวแปรเหล่านี้
+
+ถ้าเปลี่ยน URL ของ Render backend ให้แก้ปลายทาง `/api/:path*` ใน `vercel.json` ให้ตรงกับบริการใหม่ แล้ว Deploy หน้าเว็บใหม่
 
 ## 4. ตั้งค่า LINE Login (LIFF)
 
