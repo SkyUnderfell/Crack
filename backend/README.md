@@ -22,9 +22,9 @@ Edit `backend/.env` with your own values:
 - `ANNOUNCEMENT_API_TOKEN`: a random private token of at least 32 characters. Generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
 - `SUPABASE_URL` and `SUPABASE_SERVER_KEY`: the existing project URL and a current server-only Supabase secret key. This key is used only for a `SELECT` of `prize_name` and `remaining_quantity` from `public.prizes`; it is never returned to the browser. Do not reuse a secret key that has been shared in chat; rotate it first.
 - `GROUP_ID_FILE`: defaults to `backend/data/line-group.json`. This file is ignored by Git and written atomically. Keep the backend data directory private and on persistent storage when hosting; ephemeral filesystems lose the saved group after restart.
-- `HOST`: defaults to `127.0.0.1` for local-only listening. Set `HOST=0.0.0.0` only when your hosting platform requires an externally bound container port.
+- `HOST`: defaults to `0.0.0.0` so container platforms such as Render can detect the service. The included `.env.example` explicitly sets `127.0.0.1` for local-only development; set Render's `HOST` to `0.0.0.0`.
 - `FRONTEND_ORIGINS`: comma-separated allowed browser origins. Local Vite defaults are shown in `.env.example`.
-- `PORT`: defaults to `3001`.
+- `PORT`: defaults to `3001` locally. Render provides `PORT` at runtime, and the backend uses that value automatically.
 
 Run the backend:
 

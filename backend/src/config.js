@@ -9,7 +9,7 @@ export function loadConfig(env = process.env) {
   const configuredGroupFile = env.GROUP_ID_FILE || "data/line-group.json";
   return {
     port: Number(env.PORT || 3001),
-    host: env.HOST || "127.0.0.1",
+    host: env.HOST || "0.0.0.0",
     lineChannelAccessToken: env.LINE_CHANNEL_ACCESS_TOKEN || "",
     lineChannelSecret: env.LINE_CHANNEL_SECRET || "",
     announcementApiToken: env.ANNOUNCEMENT_API_TOKEN || "",
