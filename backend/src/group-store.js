@@ -1,18 +1,62 @@
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
-import path from "node:path";
+const TABLE_NAME = "line_group_config";
+const DEFAULT_TIMEOUT_MS = 5000;
 
-export function createGroupStore(filePath) {
+async function executeQuery(query, operation, timeoutMs) {
+  const controller = new AbortController();
+  let timeoutHandle;
+  const timeout = new Promise((_, reject) => {
+    timeoutHandle = setTimeout(() => {
+      controller.abort();
+      reject(new Error("timeout"));
+    }, timeoutMs);
+  });
+
+  let result;
+  try {
+    result = await Promise.race([
+      query.abortSignal(controller.signal),
+      timeout,
+    ]);
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error(`Supabase ${operation} timed out`, { cause: error });
+    }
+    throw new Error(`Supabase ${operation} request failed`, { cause: error });
+  } finally {
+    clearTimeout(timeoutHandle);
+  }
+
+  if (result.error) {
+    throw new Error(`Supabase ${operation} request failed`, {
+      cause: result.error,
+    });
+  }
+  return result.data;
+}
+
+export function createGroupStore(
+  supabaseClient,
+  { timeoutMs = DEFAULT_TIMEOUT_MS } = {},
+) {
+  if (!supabaseClient || typeof supabaseClient.from !== "function") {
+    throw new Error("A Supabase client is required for group ID storage");
+  }
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+    throw new RangeError("Group ID storage timeout must be a positive integer");
+  }
+
   return {
     async getGroupId() {
-      try {
-        const content = await readFile(filePath, "utf8");
-        const stored = JSON.parse(content);
-        return typeof stored.groupId === "string" ? stored.groupId : null;
-      } catch (error) {
-        if (error.code === "ENOENT") return null;
-        throw error;
-      }
+      const row = await executeQuery(
+        supabaseClient
+          .from(TABLE_NAME)
+          .select("group_id")
+          .eq("id", true)
+          .maybeSingle(),
+        "group ID read",
+        timeoutMs,
+      );
+      return typeof row?.group_id === "string" ? row.group_id : null;
     },
 
     async setGroupId(groupId) {
@@ -23,20 +67,19 @@ export function createGroupStore(filePath) {
       ) {
         throw new Error("Invalid LINE group ID");
       }
-      await mkdir(path.dirname(filePath), { recursive: true });
-      const temporaryPath = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
-      const content = JSON.stringify({
-        groupId,
-        updatedAt: new Date().toISOString(),
-      });
 
-      try {
-        await writeFile(temporaryPath, content, { encoding: "utf8", mode: 0o600 });
-        await rename(temporaryPath, filePath);
-      } catch (error) {
-        await unlink(temporaryPath).catch(() => {});
-        throw error;
-      }
+      await executeQuery(
+        supabaseClient.from(TABLE_NAME).upsert(
+          {
+            id: true,
+            group_id: groupId,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" },
+        ),
+        "group ID write",
+        timeoutMs,
+      );
     },
   };
 }

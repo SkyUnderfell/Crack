@@ -149,7 +149,7 @@ export function createApp({
             type: typeof event?.type === "string" ? event.type : "unknown",
           });
           if (
-            event?.type === "join" &&
+            (event?.type === "join" || event?.type === "message") &&
             event.source?.type === "group" &&
             typeof event.source.groupId === "string" &&
             event.source.groupId.length > 0

@@ -12,10 +12,6 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-const groupStore = createGroupStore(config.groupIdFile);
-const lineClient = new messagingApi.MessagingApiClient({
-  channelAccessToken: config.lineChannelAccessToken,
-});
 const supabaseClient =
   config.supabaseUrl && config.supabaseServerKey
     ? createClient(config.supabaseUrl, config.supabaseServerKey, {
@@ -26,6 +22,10 @@ const supabaseClient =
         },
       })
     : null;
+const groupStore = createGroupStore(supabaseClient);
+const lineClient = new messagingApi.MessagingApiClient({
+  channelAccessToken: config.lineChannelAccessToken,
+});
 
 const app = createApp({
   config,

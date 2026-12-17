@@ -1,21 +1,10 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 export function loadConfig(env = process.env) {
-  const backendRoot = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    "..",
-  );
-  const configuredGroupFile = env.GROUP_ID_FILE || "data/line-group.json";
   return {
     port: Number(env.PORT || 3001),
     host: env.HOST || "0.0.0.0",
     lineChannelAccessToken: env.LINE_CHANNEL_ACCESS_TOKEN || "",
     lineChannelSecret: env.LINE_CHANNEL_SECRET || "",
     announcementApiToken: env.ANNOUNCEMENT_API_TOKEN || "",
-    groupIdFile: path.isAbsolute(configuredGroupFile)
-      ? configuredGroupFile
-      : path.resolve(backendRoot, configuredGroupFile),
     frontendOrigins: (env.FRONTEND_ORIGINS || "")
       .split(",")
       .map((origin) => origin.trim())
@@ -32,6 +21,8 @@ export function getMissingRequiredConfig(config) {
     ["LINE_CHANNEL_ACCESS_TOKEN", config.lineChannelAccessToken],
     ["LINE_CHANNEL_SECRET", config.lineChannelSecret],
     ["ANNOUNCEMENT_API_TOKEN", config.announcementApiToken],
+    ["SUPABASE_URL", config.supabaseUrl],
+    ["SUPABASE_SERVER_KEY", config.supabaseServerKey],
   ]
     .filter(([, value]) => !value)
     .map(([name]) => name);

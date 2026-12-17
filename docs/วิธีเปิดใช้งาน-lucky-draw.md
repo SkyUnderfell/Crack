@@ -53,13 +53,12 @@ npm.cmd test
 | `SUPABASE_URL` | URL โปรเจกต์ Supabase |
 | `SUPABASE_SERVER_KEY` | Secret key ฝั่ง server จาก Supabase เท่านั้น |
 | `FRONTEND_ORIGINS` | URL หน้าเว็บ Vercel เช่น `https://ชื่อเว็บ.vercel.app` |
-| `GROUP_ID_FILE` | `./data/line-group.json` |
 
 Render กำหนด `PORT` ให้อัตโนมัติ ไม่ต้องใส่เอง
 
-8. กด Deploy แล้วรอให้สถานะเป็น **Live**
-9. จด URL ของ backend เช่น `https://ชื่อบริการ.onrender.com`
-10. ถ้าจะใช้ระบบประกาศเข้า LINE กลุ่ม ให้ตั้ง Persistent Disk ให้ backend ด้วย ไม่อย่างนั้น ID กลุ่มที่บันทึกไว้อาจหายเมื่อระบบเริ่มใหม่
+8. ก่อน Deploy backend ให้รัน migration `supabase/migrations/20261217164000_create_line_group_config.sql` ใน Supabase SQL Editor หนึ่งครั้ง
+9. กด Deploy แล้วรอให้สถานะเป็น **Live**
+10. จด URL ของ backend เช่น `https://ชื่อบริการ.onrender.com`; ไม่ต้องตั้ง Persistent Disk สำหรับ Group ID เพราะเก็บใน Supabase
 
 ## 3. นำหน้าเว็บขึ้น Vercel
 

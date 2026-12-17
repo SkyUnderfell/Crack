@@ -10,6 +10,7 @@ const announcementApiToken = "test-announcement-token-0123456789abcdef";
 let server;
 let baseUrl;
 let groupId;
+let groupStoreWrites;
 let sentMessages;
 
 async function startServer(overrides = {}) {
@@ -19,6 +20,7 @@ async function startServer(overrides = {}) {
     },
     async setGroupId(value) {
       groupId = value;
+      groupStoreWrites += 1;
     },
   };
   const app = createApp({
@@ -55,6 +57,7 @@ function signatureFor(body) {
 
 beforeEach(() => {
   groupId = null;
+  groupStoreWrites = 0;
   sentMessages = [];
 });
 
@@ -78,6 +81,38 @@ describe("LINE webhook", () => {
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { accepted: true });
     assert.equal(groupId, "C-group-id");
+    assert.equal(groupStoreWrites, 1);
+  });
+
+  it("silently stores a group message source without storing its text or replying", async () => {
+    const info = [];
+    await startServer({
+      logger: { info: (entry) => info.push(entry) },
+    });
+    const messageText = "message content must not be stored";
+    const body = JSON.stringify({
+      events: [
+        {
+          type: "message",
+          message: { type: "text", text: messageText },
+          source: { type: "group", groupId: "C-group-id" },
+        },
+      ],
+    });
+    const response = await fetch(`${baseUrl}/webhook`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-line-signature": signatureFor(body),
+      },
+      body,
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(groupId, "C-group-id");
+    assert.equal(groupStoreWrites, 1);
+    assert.equal(sentMessages.length, 0);
+    assert.equal(JSON.stringify(info).includes(messageText), false);
   });
 
   it("logs successful signature verification without logging the signature or body", async () => {
@@ -106,17 +141,27 @@ describe("LINE webhook", () => {
 
   it("rejects a request with an invalid signature", async () => {
     await startServer();
+    const body = JSON.stringify({
+      events: [
+        {
+          type: "message",
+          message: { type: "text", text: "not trusted" },
+          source: { type: "group", groupId: "C-forged" },
+        },
+      ],
+    });
     const response = await fetch(`${baseUrl}/webhook`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         "x-line-signature": "invalid",
       },
-      body: JSON.stringify({ events: [] }),
+      body,
     });
 
     assert.equal(response.status, 401);
     assert.equal(groupId, null);
+    assert.equal(groupStoreWrites, 0);
   });
 
   it("rejects a body changed after its signature was created", async () => {
@@ -136,6 +181,7 @@ describe("LINE webhook", () => {
 
     assert.equal(response.status, 401);
     assert.equal(groupId, null);
+    assert.equal(groupStoreWrites, 0);
   });
 });
 

@@ -41,7 +41,21 @@ describe("backend configuration", () => {
     });
 
     assert.deepEqual(getMissingRequiredConfig(config), [
+      "SUPABASE_URL",
+      "SUPABASE_SERVER_KEY",
       "ANNOUNCEMENT_API_TOKEN (must be at least 32 characters)",
     ]);
+  });
+
+  it("accepts Supabase credentials for persistent group storage", () => {
+    const config = loadConfig({
+      LINE_CHANNEL_ACCESS_TOKEN: "line-token",
+      LINE_CHANNEL_SECRET: "line-secret",
+      ANNOUNCEMENT_API_TOKEN: "a".repeat(32),
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_SERVER_KEY: "server-key",
+    });
+
+    assert.deepEqual(getMissingRequiredConfig(config), []);
   });
 });

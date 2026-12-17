@@ -20,8 +20,8 @@ Edit `backend/.env` with your own values:
 
 - `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET`: LINE Developers **Messaging API** channel credentials.
 - `ANNOUNCEMENT_API_TOKEN`: a random private token of at least 32 characters. Generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-- `SUPABASE_URL` and `SUPABASE_SERVER_KEY`: the existing project URL and a current server-only Supabase secret key. This key is used only for a `SELECT` of `prize_name` and `remaining_quantity` from `public.prizes`; it is never returned to the browser. Do not reuse a secret key that has been shared in chat; rotate it first.
-- `GROUP_ID_FILE`: defaults to `backend/data/line-group.json`. This file is ignored by Git and written atomically. Keep the backend data directory private and on persistent storage when hosting; ephemeral filesystems lose the saved group after restart.
+- `SUPABASE_URL` and `SUPABASE_SERVER_KEY`: required for the existing prize inventory read and for saving the single group ID in `public.line_group_config`. The key stays server-side and is never returned to the browser. Apply the migration in `supabase/migrations/20261217164000_create_line_group_config.sql` before starting the updated backend.
+- The group ID is stored in Supabase, not in the backend filesystem, so it does not depend on a Render Persistent Disk.
 - `HOST`: defaults to `0.0.0.0` so container platforms such as Render can detect the service. The included `.env.example` explicitly sets `127.0.0.1` for local-only development; set Render's `HOST` to `0.0.0.0`.
 - `FRONTEND_ORIGINS`: comma-separated allowed browser origins. Local Vite defaults are shown in `.env.example`.
 - `PORT`: defaults to `3001` locally. Render provides `PORT` at runtime, and the backend uses that value automatically.
@@ -32,14 +32,14 @@ Run the backend:
 npm.cmd run dev
 ```
 
-The backend validates required LINE credentials and the announcement token at startup. Supabase settings are optional for webhook and announcement features; without them, `GET /api/inventory` returns `503`.
+The backend validates required LINE credentials, the announcement token, and Supabase URL/server key at startup.
 
 ## Endpoints
 
 - `GET /health` — basic liveness status; it does not expose configuration.
-- `POST /webhook` — LINE webhook. The exact raw request body is signature-verified with the LINE SDK before processing. A `join` event whose source is a group stores its `groupId`; neither the ID nor webhook payload is logged or returned.
+- `POST /webhook` — LINE webhook. The exact raw request body is signature-verified with the LINE SDK before processing. A `join` or `message` event whose source is a group stores only its `groupId` in Supabase; message text is not stored, and the message event receives no reply.
 - `POST /api/functions/line-auth` and `POST /api/functions/draw-prize` — same-origin proxy routes for only these existing Supabase Edge Functions. Both forward the browser's public `apikey`; only `draw-prize` requires and forwards the user's session bearer token. A publishable key is not a JWT and is not sent as a bearer token. The proxy never logs credentials or uses the Supabase server key. The allowlist prevents this route from becoming a general-purpose proxy. The draw route still calls the existing production function when invoked; don't test a draw against production.
-- `POST /api/announcements` — sends a text message to the saved group. Require `Authorization: Bearer <ANNOUNCEMENT_API_TOKEN>` and JSON `{ "text": "..." }`. Text must be 1–5000 characters. The endpoint returns `409` until the bot has joined a group.
+- `POST /api/announcements` — sends a text message to the saved group. Require `Authorization: Bearer <ANNOUNCEMENT_API_TOKEN>` and JSON `{ "text": "..." }`. Text must be 1–5000 characters. The endpoint returns `409` until a group ID has been recorded in Supabase.
 - `GET /api/inventory` — reads only `prize_name,remaining_quantity` from the existing `prizes` table using the backend-only Supabase key and returns categorized stock. It performs no database writes.
 
 The announcement endpoint is intentionally not called from the browser: the announcement token must remain server-side. Do not add any LINE or Supabase secret to a `VITE_*` variable. The function proxy uses only the public client key and the user's existing bearer token; it does not expose or forward `SUPABASE_SERVER_KEY`.
@@ -51,7 +51,7 @@ The announcement endpoint is intentionally not called from the browser: the anno
 3. In the new terminal, run `ngrok http 5173` so the same HTTPS domain serves the LIFF frontend and proxies backend routes. Keep this tunnel terminal open too.
 4. Copy the `https://` forwarding URL ngrok prints. In LINE Developers, open the correct Messaging API channel and set its Webhook URL to `https://<your-tunnel-host>/webhook`.
 5. Enable **Use webhook** and use LINE Developers' **Verify** action.
-6. Add the LINE Official Account to the target group. LINE should send a signed `join` event; the backend saves the group ID locally.
+6. Add the LINE Official Account to the target group or send a group message. A valid signed `join` or `message` event saves the group ID to Supabase without replying to the message.
 
 The free ngrok URL may change when the tunnel restarts, so update the LINE Webhook URL if it changes. A local-only URL such as `localhost` cannot receive LINE webhooks.
 
